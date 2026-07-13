@@ -74,8 +74,9 @@ export function ServiceDetailModal() {
   };
 
   const handleShare = () => {
+    const shareText = item && 'description' in item ? item.description : item?.name || '';
     if (navigator.share) {
-      navigator.share({ title: item?.name, text: item?.description }).catch(() => {});
+      navigator.share({ title: item?.name, text: shareText }).catch(() => {});
     } else {
       navigator.clipboard?.writeText(window.location.href);
       toast({ title: "Link copied!", description: "Share this service with friends 💖" });

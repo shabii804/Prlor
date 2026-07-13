@@ -25,9 +25,9 @@ Key info:
 Tone: warm, friendly, concise, luxurious. Use 1-2 emojis max per response. Always offer to help book an appointment when relevant. Keep responses under 100 words unless asked for details.`;
 
 export async function POST(req: NextRequest) {
-  try {
-    const { message, history = [] } = (await req.json()) as ChatRequest;
+  const { message, history = [] } = await req.json() as ChatRequest;
 
+  try {
     // @ts-ignore
     const zai = await ZAI.create();
     const completion = await zai.chat.completions.create({

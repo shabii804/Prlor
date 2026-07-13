@@ -32,6 +32,7 @@ const EMPTY_DRAFT: Omit<ManagedService, "id" | "order"> = {
   included: [],
   visible: true,
   gallery: [],
+  createdAt: new Date().toISOString(),
 };
 
 export function ServicesAdmin() {

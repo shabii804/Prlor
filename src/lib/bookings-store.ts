@@ -133,9 +133,9 @@ export const useBookings = create<BookingsState>()(
       removeBooking: (id) =>
         set((s) => ({ bookings: s.bookings.filter((b) => b.id !== id) })),
       clearAll: () => set({ bookings: [] }),
-      userBookings: (userId, phone) =>
+      userBookings: (_userId, phone) =>
         get().bookings.filter(
-          (b) => b.userId === userId || (phone && b.phone.replace(/\s/g, "") === phone.replace(/\s/g, ""))
+          (b) => (phone && b.phone.replace(/\s/g, "") === phone.replace(/\s/g, ""))
         ).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
     }),
     {

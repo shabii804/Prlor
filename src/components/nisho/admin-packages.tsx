@@ -24,6 +24,7 @@ const EMPTY_DRAFT: Omit<ManagedPackage, "id" | "order"> = {
   gradient: "from-gold/30 to-rose-gold/20",
   image: "",
   visible: true,
+  createdAt: new Date().toISOString(),
 };
 
 export function PackagesAdmin() {

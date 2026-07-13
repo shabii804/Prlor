@@ -251,7 +251,7 @@ function MyReviews({ userId, userName }: { userId: string; userName: string }) {
 
   const submit = (bookingId: string, serviceName: string, serviceId: string) => {
     if (!text.trim()) { toast({ title: "Please write your review", variant: "destructive" }); return; }
-    addReview({ userId, userName, bookingId, serviceId, serviceName, rating, text: text.trim() });
+    addReview({ userId, userName, bookingId, serviceId, serviceName, rating: rating as 1 | 2 | 3 | 4 | 5, text: text.trim(), status: "Pending" });
     toast({ title: "Review submitted! ✨", description: "It will appear after admin approval." });
     setReviewing(null); setRating(5); setText("");
   };
