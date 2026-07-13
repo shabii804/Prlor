@@ -63,7 +63,7 @@ function BookingModalInner({
   onClose: () => void;
   initialServiceId?: string;
   initialStaffId?: string;
-  addBooking: (b: Omit<Booking, "id" | "createdAt" | "status" | "appointmentNumber">) => Booking;
+  addBooking: (b: Omit<Booking, "id" | "createdAt" | "status" | "appointmentNumber">) => Promise<Booking | null>;
 }) {
   const { toast } = useToast();
 
@@ -95,6 +95,25 @@ function BookingModalInner({
   const [details, setDetails] = useState({ name: "", phone: "", email: "", notes: "" });
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
 
+  const normalizePhone = (value: string) => value.replace(/\D/g, "");
+  const isValidPakistaniPhone = (value: string) => {
+    const digits = normalizePhone(value);
+    return /^(?:92|0)?3\d{9}$/.test(digits);
+  };
+  const isValidEmail = (value: string) =>
+    !value.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+
+  const phoneValid = isValidPakistaniPhone(details.phone);
+  const emailValid = isValidEmail(details.email);
+
+  const canNext =
+    (step === 0 && !!selServiceId) ||
+    (step === 1 && !!selStaffId) ||
+    (step === 2 && !!date) ||
+    (step === 3 && !!time) ||
+    (step === 4 && details.name.length > 1 && phoneValid && emailValid) ||
+    step === 5;
+
   // Lookup selected service (could be a Service or a Package). Falls back to
   // null when not found, e.g. if an admin removed it mid-flow.
   const selService = selServiceId
@@ -110,11 +129,10 @@ function BookingModalInner({
     (step === 4 && details.name.length > 1 && details.phone.length >= 10) ||
     step === 5;
 
-  const next = () => {
+  const next = async () => {
     if (!canNext) return;
     if (step === 4) {
-      // Save to bookings store + admin panel
-      const booking = addBooking({
+      const booking = await addBooking({
         serviceId: selServiceId || "",
         serviceName: selService?.name || "Service",
         servicePrice: selService?.price || 0,
@@ -127,8 +145,17 @@ function BookingModalInner({
         email: details.email,
         notes: details.notes,
       });
+
+      if (!booking) {
+        toast({
+          title: "Booking failed",
+          description: "Unable to save your appointment. Please try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+
       setConfirmedBooking(booking);
-      // Auto-generate admin notification
       useAdminNotifications.getState().addNotification({
         type: "booking",
         title: "New booking received",
@@ -138,7 +165,7 @@ function BookingModalInner({
       });
       toast({
         title: "Appointment booked! 🎉",
-        description: `Confirmation #${booking.appointmentNumber} saved to admin panel.`,
+        description: `Confirmation #${booking.appointmentNumber} saved to Supabase.`,
       });
     }
     setStep((s) => Math.min(5, s + 1) as Step);
@@ -382,9 +409,22 @@ function BookingModalInner({
                               value={details.phone}
                               onChange={(e) => setDetails({ ...details, phone: e.target.value })}
                               placeholder="+92 300 1234567"
-                              className="w-full rounded-xl bg-[var(--cream)] border border-[var(--soft-pink)] pl-10 pr-4 py-3 text-sm text-[var(--deep-plum)] placeholder:text-[var(--deep-plum)]/40 outline-none focus:border-[var(--gold)]/60 focus:bg-white focus:ring-2 focus:ring-[var(--gold)]/15 transition-all"
+                              className={`w-full rounded-xl bg-[var(--cream)] border pl-10 pr-4 py-3 text-sm text-[var(--deep-plum)] placeholder:text-[var(--deep-plum)]/40 outline-none transition-all focus:bg-white focus:ring-2 ${
+                                details.phone.length > 0 && !phoneValid
+                                  ? "border-red-400 focus:border-red-400 focus:ring-red-200"
+                                  : "border-[var(--soft-pink)] focus:border-[var(--gold)]/60 focus:ring-[var(--gold)]/15"
+                              }`}
+                              aria-invalid={details.phone.length > 0 && !phoneValid}
+                              aria-describedby="booking-phone-help"
                             />
                           </div>
+                          <p id="booking-phone-help" className={`mt-2 text-xs ${details.phone.length === 0 ? "text-[var(--deep-plum)]/50" : phoneValid ? "text-emerald-500" : "text-rose-400"}`}>
+                            {details.phone.length === 0
+                              ? "Enter your mobile number so we can confirm your appointment."
+                              : phoneValid
+                              ? "Phone number looks good."
+                              : "Please enter a valid Pakistani mobile number, e.g. +92 300 1234567 or 03001234567."}
+                          </p>
                         </div>
                         <div>
                           <label className="text-xs font-semibold text-[var(--deep-plum)]/70 mb-1.5 block uppercase tracking-wider">Email (optional)</label>
@@ -394,9 +434,20 @@ function BookingModalInner({
                               value={details.email}
                               onChange={(e) => setDetails({ ...details, email: e.target.value })}
                               placeholder="you@example.com"
-                              className="w-full rounded-xl bg-[var(--cream)] border border-[var(--soft-pink)] pl-10 pr-4 py-3 text-sm text-[var(--deep-plum)] placeholder:text-[var(--deep-plum)]/40 outline-none focus:border-[var(--gold)]/60 focus:bg-white focus:ring-2 focus:ring-[var(--gold)]/15 transition-all"
+                              className={`w-full rounded-xl bg-[var(--cream)] border pl-10 pr-4 py-3 text-sm text-[var(--deep-plum)] placeholder:text-[var(--deep-plum)]/40 outline-none transition-all focus:bg-white focus:ring-2 ${
+                                details.email.length > 0 && !emailValid
+                                  ? "border-red-400 focus:border-red-400 focus:ring-red-200"
+                                  : "border-[var(--soft-pink)] focus:border-[var(--gold)]/60 focus:ring-[var(--gold)]/15"
+                              }`}
+                              aria-invalid={details.email.length > 0 && !emailValid}
+                              aria-describedby="booking-email-help"
                             />
                           </div>
+                          {details.email.length > 0 && !emailValid ? (
+                            <p id="booking-email-help" className="mt-2 text-xs text-rose-400">
+                              Please enter a valid email address or leave this field blank.
+                            </p>
+                          ) : null}
                         </div>
                         <div>
                           <label className="text-xs font-semibold text-[var(--deep-plum)]/70 mb-1.5 block uppercase tracking-wider">Special Requests (optional)</label>

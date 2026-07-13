@@ -4,6 +4,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import { ChevronDown, Calendar, ArrowRight, Star } from "lucide-react";
 import { useUI } from "@/lib/ui-store";
+import { useSettings } from "@/lib/settings-store";
 
 export function HeroSection() {
   const ref = useRef<HTMLDivElement>(null);
@@ -19,6 +20,7 @@ export function HeroSection() {
   const contentOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
 
   const { openBooking } = useUI();
+  const settings = useSettings((s) => s.settings);
 
   return (
     <section
@@ -79,8 +81,10 @@ export function HeroSection() {
           transition={{ duration: 1, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
           className="font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.05] text-white max-w-4xl"
         >
-          Where Beauty Meets
-          <span className="block text-gradient-gold italic mt-2">Intelligence</span>
+          {settings.name}
+          <span className="block text-gradient-gold italic mt-2">
+            {settings.tagline || "Where Beauty Meets Intelligence"}
+          </span>
         </motion.h1>
 
         {/* Subtitle */}
@@ -90,7 +94,7 @@ export function HeroSection() {
           transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.4 }}
           className="mt-6 max-w-xl font-serif-lux text-base md:text-lg text-white/80 leading-relaxed"
         >
-          Pakistan&apos;s first AI-powered luxury beauty studio. Bridal artistry, hair transformations & next-gen skincare — crafted just for you.
+          {settings.name} is your premium AI-powered beauty studio. {settings.tagline || "Bridal artistry, hair transformations & next-gen skincare — crafted just for you."}
         </motion.p>
 
         {/* CTAs */}

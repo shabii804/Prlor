@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Sparkles, Award, Heart, Shield, ArrowRight } from "lucide-react";
 import { Reveal } from "./reveal";
 import { useUI } from "@/lib/ui-store";
+import { useSettings } from "@/lib/settings-store";
 
 const STATS = [
   { value: "11+", label: "Years of Excellence" },
@@ -21,6 +22,7 @@ const VALUES = [
 
 export function AboutSection() {
   const { openBooking } = useUI();
+  const settings = useSettings((s) => s.settings);
 
   return (
     <section id="about" className="relative py-20 md:py-28 bg-[var(--cream)] overflow-hidden">
@@ -91,10 +93,10 @@ export function AboutSection() {
                 <span className="section-divider-dot" />
               </div>
               <span className="font-serif-lux italic text-sm tracking-[0.3em] text-[var(--gold)] uppercase">
-                About Nisho&apos;s Salon
+                About {settings.name}
               </span>
               <h2 className="font-display text-4xl md:text-5xl font-bold mt-2 text-[var(--deep-plum)] leading-tight">
-                Where Artistry Meets <span className="text-gradient-gold italic">Intelligence</span>
+                {settings.tagline || "Where Artistry Meets"} <span className="text-gradient-gold italic">Intelligence</span>
               </h2>
             </Reveal>
 

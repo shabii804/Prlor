@@ -2,10 +2,12 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
+import { useSettings } from "@/lib/settings-store";
 
 /** Premium loading screen — shows for ~2.2s then fades out */
 export function LoadingScreen() {
   const [show, setShow] = useState(true);
+  const settings = useSettings((s) => s.settings);
 
   useEffect(() => {
     const t = setTimeout(() => setShow(false), 2200);
@@ -28,10 +30,10 @@ export function LoadingScreen() {
           >
             <div className="absolute inset-0 -m-8 rounded-full bg-gold/20 blur-2xl animate-pulse-gold" />
             <div className="relative font-display text-5xl md:text-6xl text-gradient-gold font-semibold tracking-wider">
-              NISHO&apos;S
+              {settings.name.toUpperCase()}
             </div>
             <div className="relative font-serif-lux text-sm md:text-base tracking-[0.6em] text-cream/70 mt-1 text-center">
-              S A L O N
+              SALON
             </div>
           </motion.div>
 

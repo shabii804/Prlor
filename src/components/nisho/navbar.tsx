@@ -334,7 +334,7 @@ export function SmartSearch() {
             </div>
             <div className="px-4 py-3 border-t border-[var(--gold)]/15 flex items-center justify-between text-[11px] text-[var(--deep-plum)]/50 bg-[var(--cream)]/40">
               <span>Smart search across services, packages &amp; artists</span>
-              <span className="flex items-center gap-1"><Sparkles className="h-3 w-3" /> Nisho AI</span>
+              <span className="flex items-center gap-1"><Sparkles className="h-3 w-3" /> {settings.name} AI</span>
             </div>
           </motion.div>
         </motion.div>

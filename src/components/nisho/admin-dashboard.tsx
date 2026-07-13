@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X, LayoutDashboard, Calendar, Users, Image as ImageIcon, Tag, Settings,
@@ -9,6 +9,7 @@ import {
 import { useUI } from "@/lib/ui-store";
 import { useAuth } from "@/lib/auth-store";
 import { useBookings } from "@/lib/bookings-store";
+import { useAdminNotifications } from "@/lib/admin-notifications-store";
 import { ServicesAdmin } from "./admin-services";
 import { PackagesAdmin } from "./admin-packages";
 import { StaffAdmin } from "./admin-staff";
@@ -48,6 +49,15 @@ export function AdminDashboard() {
   const canAccess = open && currentUser?.isAdmin === true;
 
   const bookings = useBookings((s) => s.bookings);
+  const loadBookings = useBookings((s) => s.loadBookings);
+  const unreadNotifications = useAdminNotifications((s) => s.unreadCount());
+
+  useEffect(() => {
+    if (canAccess) {
+      void loadBookings();
+    }
+  }, [canAccess, loadBookings]);
+
   const today = new Date().toDateString();
   const todayCount = bookings.filter((b) => new Date(b.date).toDateString() === today).length;
   const pendingCount = bookings.filter((b) => b.status === "Pending").length;
@@ -93,14 +103,22 @@ export function AdminDashboard() {
                   {TABS.map((t) => {
                     const Icon = t.icon;
                     const active = tab === t.id;
+                    const badgeCount = t.id === "appointments" ? pendingCount : t.id === "notifications" ? unreadNotifications : 0;
                     return (
                       <button
                         key={t.id}
                         onClick={() => setTab(t.id)}
-                        className={`flex items-center gap-3 rounded-xl px-2 md:px-3 py-2.5 text-xs md:text-sm font-medium transition-all w-full ${active ? "bg-gradient-to-r from-[var(--gold)]/20 to-[var(--gold-dark)]/15 text-[var(--gold)] border border-[var(--gold)]/30" : "text-cream/70 hover:bg-white/5 hover:text-cream"}`}
+                        className={`flex items-center justify-between gap-3 rounded-xl px-2 md:px-3 py-2.5 text-xs md:text-sm font-medium transition-all w-full ${active ? "bg-gradient-to-r from-[var(--gold)]/20 to-[var(--gold-dark)]/15 text-[var(--gold)] border border-[var(--gold)]/30" : "text-cream/70 hover:bg-white/5 hover:text-cream"}`}
                       >
-                        <Icon className="h-4 w-4 shrink-0 mx-auto md:mx-0" />
-                        <span className="hidden md:inline">{t.label}</span>
+                        <div className="flex items-center gap-3 w-full">
+                          <Icon className="h-4 w-4 shrink-0 mx-auto md:mx-0" />
+                          <span className="hidden md:inline">{t.label}</span>
+                        </div>
+                        {badgeCount > 0 ? (
+                          <span className="hidden md:inline-flex items-center justify-center rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-semibold text-white min-w-[22px]">
+                            {badgeCount > 9 ? "9+" : badgeCount}
+                          </span>
+                        ) : null}
                       </button>
                     );
                   })}

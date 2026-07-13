@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X, User, Calendar, Star, Clock, CheckCircle2, Sparkles, LogOut,
@@ -30,7 +30,14 @@ export function CustomerDashboard() {
   // Always subscribe to stores (hooks must be called unconditionally)
   const bookings = useBookings((s) => s.bookings);
   const reviews = useReviews((s) => s.reviews);
+  const loadBookings = useBookings((s) => s.loadBookings);
   void bookings; void reviews;
+
+  useEffect(() => {
+    if (open && currentUser) {
+      void loadBookings();
+    }
+  }, [open, currentUser, loadBookings]);
 
   // If not logged in, show auth prompt
   if (open && !currentUser) {

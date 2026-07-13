@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Save, RotateCcw, Phone, Mail, MapPin, Clock, Globe, Instagram, Facebook, Youtube, MessageCircle } from "lucide-react";
 import { useSettings, type SalonSettings } from "@/lib/settings-store";
 import { useToast } from "@/hooks/use-toast";
@@ -21,6 +21,10 @@ export function SettingsAdmin() {
   const { toast } = useToast();
 
   const [form, setForm] = useState<SalonSettings>(settings);
+
+  useEffect(() => {
+    setForm(settings);
+  }, [settings]);
   const [saved, setSaved] = useState(false);
 
   const save = () => {

@@ -4,18 +4,19 @@ import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageCircle, X, Send, Sparkles, Loader2 } from "lucide-react";
 import { useUI } from "@/lib/ui-store";
+import { useSettings } from "@/lib/settings-store";
 import { chatbotSuggestions } from "@/lib/salon-data";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-const WELCOME: Msg = {
-  role: "assistant",
-  content: "Hi gorgeous! 💖 I'm Nisho AI, your personal beauty concierge. Ask me about services, prices, booking, or anything beauty-related!",
-};
-
 export function ChatbotWidget() {
   const { chatbotOpen, openChatbot, closeChatbot, openBooking } = useUI();
-  const [messages, setMessages] = useState<Msg[]>([WELCOME]);
+  const settings = useSettings((s) => s.settings);
+  const welcomeMessage: Msg = {
+    role: "assistant",
+    content: `Hi gorgeous! 💖 I'm ${settings.name} AI, your personal beauty concierge. Ask me about services, prices, booking, or anything beauty-related!`,
+  };
+  const [messages, setMessages] = useState<Msg[]>([welcomeMessage]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -100,7 +101,7 @@ export function ChatbotWidget() {
                 <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-green-500 border-2 border-white" />
               </div>
               <div className="flex-1">
-                <div className="font-display text-sm font-bold text-[var(--deep-plum)]">Nisho AI Assistant</div>
+                <div className="font-display text-sm font-bold text-[var(--deep-plum)]">{settings.name} AI Assistant</div>
                 <div className="text-[10px] text-green-700 flex items-center gap-1">
                   <span className="h-1 w-1 rounded-full bg-green-500 animate-pulse" /> Online · Replies instantly
                 </div>

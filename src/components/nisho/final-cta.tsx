@@ -23,12 +23,12 @@ export function FinalCTA() {
           </div>
 
           <h2 className="font-display text-4xl md:text-6xl font-bold text-[var(--deep-plum)] leading-tight">
-            Your <span className="text-gradient-gold italic">transformation</span>
-            <br className="hidden sm:block" /> starts here
+            {settings.name} is ready to elevate your look.
+            <br className="hidden sm:block" /> Your beauty story starts here.
           </h2>
 
           <p className="mt-5 max-w-xl mx-auto text-[var(--deep-plum)]/70 text-base md:text-lg leading-relaxed">
-            Book your appointment in seconds. Our team will confirm your slot and prepare everything for your visit.
+            {settings.tagline || "Book your appointment in seconds. Our team will confirm your slot and prepare everything for your visit."}
           </p>
 
           <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center items-center">

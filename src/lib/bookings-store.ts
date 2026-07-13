@@ -1,6 +1,4 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
-import { useAdminNotifications } from "./admin-notifications-store";
 
 export type Booking = {
   id: string;
@@ -22,126 +20,113 @@ export type Booking = {
 
 interface BookingsState {
   bookings: Booking[];
-  addBooking: (b: Omit<Booking, "id" | "createdAt" | "status" | "appointmentNumber">) => Booking;
-  updateStatus: (id: string, status: Booking["status"]) => void;
-  removeBooking: (id: string) => void;
+  loadBookings: () => Promise<void>;
+  addBooking: (b: Omit<Booking, "id" | "createdAt" | "status" | "appointmentNumber">) => Promise<Booking | null>;
+  updateStatus: (id: string, status: Booking["status"]) => Promise<void>;
+  removeBooking: (id: string) => Promise<void>;
   clearAll: () => void;
   userBookings: (userId: string, phone?: string) => Booking[];
 }
 
-function genAptNo(): string {
-  return `NS-${Date.now().toString().slice(-6)}`;
+function normalizeBooking(row: any): Booking {
+  return {
+    id: row.id,
+    appointmentNumber: row.appointment_number,
+    serviceId: row.service_id,
+    serviceName: row.service_name,
+    servicePrice: row.service_price,
+    staffId: row.staff_id || undefined,
+    staffName: row.staff_name || undefined,
+    date: new Date(row.booking_date).toISOString(),
+    time: row.booking_time,
+    name: row.customer_name,
+    phone: row.customer_phone,
+    email: row.customer_email || undefined,
+    notes: row.notes || undefined,
+    status: row.status,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
 }
 
-// Seed with a few sample bookings so the admin panel isn't empty on first load
-const SEED_BOOKINGS: Booking[] = [
-  {
-    id: "seed-1",
-    appointmentNumber: "NS-100231",
-    serviceId: "s1",
-    serviceName: "Royal Bridal Makeup",
-    servicePrice: 85000,
-    staffId: "st1",
-    staffName: "Nisho Khan",
-    date: new Date(Date.now() + 86400000 * 2).toISOString(),
-    time: "10:00 AM",
-    name: "Aiman Ali",
-    phone: "+92 300 1234567",
-    email: "aiman@example.com",
-    notes: "Bridal trial first",
-    status: "Confirmed",
-    createdAt: new Date(Date.now() - 86400000).toISOString(),
-  },
-  {
-    id: "seed-2",
-    appointmentNumber: "NS-100232",
-    serviceId: "s3",
-    serviceName: "Hydra Glow Facial",
-    servicePrice: 8500,
-    staffId: "st3",
-    staffName: "Sana Tariq",
-    date: new Date(Date.now() + 86400000).toISOString(),
-    time: "1:00 PM",
-    name: "Sara Khan",
-    phone: "+92 301 9876543",
-    status: "Pending",
-    createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
-  },
-  {
-    id: "seed-3",
-    appointmentNumber: "NS-100233",
-    serviceId: "s2",
-    serviceName: "Keratin Hair Treatment",
-    servicePrice: 25000,
-    staffId: "st2",
-    staffName: "Ayesha Malik",
-    date: new Date().toISOString(),
-    time: "11:30 AM",
-    name: "Hira Tariq",
-    phone: "+92 333 5555555",
-    status: "Completed",
-    createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-  },
-  {
-    id: "seed-4",
-    appointmentNumber: "NS-100234",
-    serviceId: "s7",
-    serviceName: "Party Glam Makeup",
-    servicePrice: 15000,
-    staffId: "st6",
-    staffName: "Hira Aslam",
-    date: new Date(Date.now() + 86400000 * 3).toISOString(),
-    time: "4:00 PM",
-    name: "Mahnoor Riaz",
-    phone: "+92 321 7777777",
-    status: "Pending",
-    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-  },
-];
+const API_PATH = "/api/booking";
 
-export const useBookings = create<BookingsState>()(
-  persist(
-    (set, get) => ({
-      bookings: SEED_BOOKINGS,
-      addBooking: (b) => {
-        const booking: Booking = {
-          ...b,
-          id: `b-${Date.now()}`,
-          appointmentNumber: genAptNo(),
-          status: "Pending",
-          createdAt: new Date().toISOString(),
-        };
+export const useBookings = create<BookingsState>()((set, get) => ({
+  bookings: [],
+
+  loadBookings: async () => {
+    try {
+      const response = await fetch(API_PATH, { cache: "no-store" });
+      const json = await response.json();
+      if (json.ok && Array.isArray(json.bookings)) {
+        set({ bookings: json.bookings.map(normalizeBooking) });
+      }
+    } catch (error) {
+      console.error("[Bookings] loadBookings failed", error);
+    }
+  },
+
+  addBooking: async (b) => {
+    try {
+      const response = await fetch(API_PATH, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(b),
+      });
+      const json = await response.json();
+      if (json.ok && json.booking) {
+        const booking = normalizeBooking(json.booking);
         set((s) => ({ bookings: [booking, ...s.bookings] }));
         return booking;
-      },
-      updateStatus: (id, status) => {
-        const booking = get().bookings.find((b) => b.id === id);
-        set((s) => ({
-          bookings: s.bookings.map((b) => (b.id === id ? { ...b, status } : b)),
-        }));
-        // Auto-generate admin notification for cancellations
-        if (status === "Cancelled" && booking) {
-          useAdminNotifications.getState().addNotification({
-            type: "cancellation",
-            title: "Booking cancelled",
-            message: `${booking.name}'s appointment for ${booking.serviceName} (${booking.appointmentNumber}) was cancelled`,
-            icon: "❌",
-            metadata: { appointmentNumber: booking.appointmentNumber },
-          });
-        }
-      },
-      removeBooking: (id) =>
-        set((s) => ({ bookings: s.bookings.filter((b) => b.id !== id) })),
-      clearAll: () => set({ bookings: [] }),
-      userBookings: (_userId, phone) =>
-        get().bookings.filter(
-          (b) => (phone && b.phone.replace(/\s/g, "") === phone.replace(/\s/g, ""))
-        ).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
-    }),
-    {
-      name: "nisho-bookings",
-      // Only persist if there are real bookings (not just seed)
-      partialize: (s) => ({ bookings: s.bookings }),
+      }
+      console.error("[Bookings] addBooking failed", json.error);
+      return null;
+    } catch (error) {
+      console.error("[Bookings] addBooking failed", error);
+      return null;
     }
-  )
-);
+  },
+
+  updateStatus: async (id, status) => {
+    try {
+      const response = await fetch(API_PATH, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
+      const json = await response.json();
+      if (json.ok && json.booking) {
+        const booking = normalizeBooking(json.booking);
+        set((s) => ({ bookings: s.bookings.map((b) => (b.id === booking.id ? booking : b)) }));
+        return;
+      }
+      console.error("[Bookings] updateStatus failed", json.error);
+    } catch (error) {
+      console.error("[Bookings] updateStatus failed", error);
+    }
+  },
+
+  removeBooking: async (id) => {
+    try {
+      const url = new URL(API_PATH, window.location.origin);
+      url.searchParams.set("id", id);
+      const response = await fetch(url.toString(), { method: "DELETE" });
+      const json = await response.json();
+      if (json.ok) {
+        set((s) => ({ bookings: s.bookings.filter((b) => b.id !== id) }));
+        return;
+      }
+      console.error("[Bookings] removeBooking failed", json.error);
+    } catch (error) {
+      console.error("[Bookings] removeBooking failed", error);
+    }
+  },
+
+  clearAll: () => set({ bookings: [] }),
+
+  userBookings: (_userId, phone) =>
+    get()
+      .bookings.filter((b) =>
+        phone ? b.phone.replace(/\s/g, "") === phone.replace(/\s/g, "") : true
+      )
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+}));

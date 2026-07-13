@@ -644,45 +644,6 @@ export const reviews: Review[] = [
 ];
 
 // ============================================================================
-// Mock admin dashboard data
-export const adminStats = {
-  todayAppointments: 18,
-  completedToday: 7,
-  cancelledToday: 2,
-  pendingToday: 9,
-  monthlyRevenue: 1845000,
-  popularServices: [
-    { name: "Royal Bridal Makeup", count: 42, revenue: 3570000 },
-    { name: "Hydra Glow Facial", count: 128, revenue: 1088000 },
-    { name: "Keratin Treatment", count: 36, revenue: 900000 },
-    { name: "Party Glam Makeup", count: 89, revenue: 1335000 },
-    { name: "Balayage & Highlights", count: 31, revenue: 682000 },
-  ],
-  weeklyRevenue: [
-    { day: "Mon", value: 145000 },
-    { day: "Tue", value: 220000 },
-    { day: "Wed", value: 175000 },
-    { day: "Thu", value: 280000 },
-    { day: "Fri", value: 340000 },
-    { day: "Sat", value: 425000 },
-    { day: "Sun", value: 260000 },
-  ],
-  recentAppointments: [
-    { id: "APT-0012", customer: "Aiman Ali", service: "Royal Bridal Makeup", staff: "Nisho Khan", time: "10:00 AM", status: "Completed" },
-    { id: "APT-0013", customer: "Sara Khan", service: "Keratin Treatment", staff: "Ayesha Malik", time: "11:30 AM", status: "In Progress" },
-    { id: "APT-0014", customer: "Hira Tariq", service: "Hydra Glow Facial", staff: "Sana Tariq", time: "1:00 PM", status: "Pending" },
-    { id: "APT-0015", customer: "Mahnoor Riaz", service: "Balayage", staff: "Ayesha Malik", time: "2:30 PM", status: "Confirmed" },
-    { id: "APT-0016", customer: "Rabia Anwar", service: "Party Makeup", staff: "Hira Aslam", time: "4:00 PM", status: "Pending" },
-    { id: "APT-0017", customer: "Anum Saeed", service: "Manicure + Pedicure", staff: "Mariam Javed", time: "5:30 PM", status: "Confirmed" },
-  ],
-  notifications: [
-    { id: "n1", text: "New booking from Aiman Ali for Royal Bridal Makeup", time: "5 min ago", type: "booking" },
-    { id: "n2", text: "Sana Tariq marked as available", time: "20 min ago", type: "staff" },
-    { id: "n3", text: "Monthly revenue target 92% achieved", time: "1 hr ago", type: "alert" },
-    { id: "n4", text: "New 5-star review from Rabia Anwar", time: "2 hrs ago", type: "review" },
-  ],
-};
-
 // ============================================================================
 export const customerStats = {
   name: "Aiman Ali",
