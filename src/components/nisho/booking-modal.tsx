@@ -106,14 +106,6 @@ function BookingModalInner({
   const phoneValid = isValidPakistaniPhone(details.phone);
   const emailValid = isValidEmail(details.email);
 
-  const canNext =
-    (step === 0 && !!selServiceId) ||
-    (step === 1 && !!selStaffId) ||
-    (step === 2 && !!date) ||
-    (step === 3 && !!time) ||
-    (step === 4 && details.name.length > 1 && phoneValid && emailValid) ||
-    step === 5;
-
   // Lookup selected service (could be a Service or a Package). Falls back to
   // null when not found, e.g. if an admin removed it mid-flow.
   const selService = selServiceId
