@@ -27,7 +27,6 @@ const QUICK_LINKS = [
   { label: "Bridal Portfolio", href: "#bridal" },
   { label: "Reviews", href: "#reviews" },
   { label: "My Account", href: "#", action: "customer" as const },
-  { label: "Admin", href: "#", action: "admin" as const },
 ];
 
 const IG_FEED = [
@@ -123,10 +122,6 @@ export function Footer() {
                 <li key={l.label}>
                   {l.action === "customer" ? (
                     <button onClick={openCustomer} className="text-sm text-[var(--deep-plum)]/70 hover:text-[var(--rose-gold)] hover:translate-x-1 transition-all inline-flex items-center gap-1">
-                      {l.label}
-                    </button>
-                  ) : l.action === "admin" ? (
-                    <button onClick={openAdmin} className="text-sm text-[var(--deep-plum)]/70 hover:text-[var(--rose-gold)] hover:translate-x-1 transition-all inline-flex items-center gap-1">
                       {l.label}
                     </button>
                   ) : (

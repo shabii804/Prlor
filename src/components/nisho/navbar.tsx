@@ -39,12 +39,6 @@ export function Navbar() {
     else openAuth("login");
   };
 
-  // Admin: if admin logged in → open admin dashboard. If not → open SEPARATE admin auth modal.
-  const handleAdminClick = () => {
-    if (currentUser?.isAdmin) openAdmin();
-    else openAdminAuth(); // Opens separate admin login — NOT the customer auth
-  };
-
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 20);
@@ -156,15 +150,6 @@ export function Navbar() {
               )}
             </button>
 
-            {/* Admin — locked to admin users only */}
-            <button
-              onClick={handleAdminClick}
-              aria-label="Admin"
-              className="hidden md:flex h-10 w-10 items-center justify-center rounded-full text-white/75 hover:text-[var(--gold)] hover:bg-white/10 transition-all"
-            >
-              <Shield className="h-[18px] w-[18px]" />
-            </button>
-
             {/* Book Now */}
             <button
               onClick={() => openBooking()}
@@ -243,7 +228,7 @@ export function Navbar() {
 
               <div className="p-4 border-t border-white/10 space-y-2.5">
                 <button
-                  onClick={() => { setMobileMenu(false); handleAdminClick(); }}
+                  onClick={() => { setMobileMenu(false); openBooking(); }}
                   className="group relative w-full flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-[var(--gold)] to-[var(--gold-dark)] text-white px-6 py-4 text-base font-semibold shadow-md"
                 >
                   <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent group-hover:translate-x-full transition-transform duration-700" />
@@ -260,12 +245,6 @@ export function Navbar() {
                     ) : (
                       <><User className="h-4 w-4" /> Log In</>
                     )}
-                  </button>
-                  <button
-                    onClick={() => { setMobileMenu(false); handleAdminClick(); }}
-                    className="flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-3 text-sm text-white hover:border-[var(--gold)]/40 hover:text-[var(--gold)] transition-all"
-                  >
-                    <Shield className="h-4 w-4" /> Admin
                   </button>
                 </div>
                 <a href="tel:+923001234567" className="flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-3 text-sm text-white hover:border-[var(--gold)]/40 hover:text-[var(--gold)] transition-all">

@@ -1,14 +1,8 @@
 -- ============================================================================
 -- NISHO'S SALON AI 2.0 — Complete Production Supabase Schema
 -- ============================================================================
--- This file creates the ENTIRE database for the salon website.
--- Run this in Supabase SQL Editor (Dashboard → SQL → New Query → Paste → Run).
---
--- After running:
---   1. Copy .env.example to .env.local
---   2. Fill in your Supabase URL + anon key + service role key
---   3. Sign up a customer account via the website
---   4. Run the SQL at the bottom to make yourself admin
+-- Run this ENTIRE file in Supabase SQL Editor once.
+-- It is designed to be idempotent (safe to run multiple times).
 -- ============================================================================
 
 -- ============================================================================
@@ -17,15 +11,15 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- ============================================================================
--- 2. ENUMS
+-- 2. ENUMS (safe to re-run with EXCEPTION handling)
 -- ============================================================================
-DO $$ BEGIN CREATE TYPE service_category AS ENUM ('Bridal','Hair','Facial','Makeup','Nails','Waxing','Spa'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-DO $$ BEGIN CREATE TYPE booking_status AS ENUM ('Pending','Confirmed','Completed','Cancelled'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-DO $$ BEGIN CREATE TYPE review_status AS ENUM ('Pending','Approved','Rejected'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-DO $$ BEGIN CREATE TYPE staff_availability AS ENUM ('Available','Busy','Off'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-DO $$ BEGIN CREATE TYPE gallery_category AS ENUM ('Mehndi','Mayun','Nikkah','Baraat','Walima','Engagement'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-DO $$ BEGIN CREATE TYPE admin_notif_type AS ENUM ('booking','cancellation','status_change','review','signup','contact','system'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-DO $$ BEGIN CREATE TYPE customer_notif_type AS ENUM ('announcement','new_package','new_service','new_deal','new_transformation','general'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE service_category      AS ENUM ('Bridal','Hair','Facial','Makeup','Nails','Waxing','Spa');           EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE booking_status        AS ENUM ('Pending','Confirmed','Completed','Cancelled');                      EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE review_status         AS ENUM ('Pending','Approved','Rejected');                                   EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE staff_availability    AS ENUM ('Available','Busy','Off');                                          EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE gallery_category      AS ENUM ('Mehndi','Mayun','Nikkah','Baraat','Walima','Engagement');          EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE admin_notif_type      AS ENUM ('booking','cancellation','status_change','review','signup','contact','system'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE customer_notif_type   AS ENUM ('announcement','new_package','new_service','new_deal','new_transformation','general'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- ============================================================================
 -- 3. PROFILES TABLE (extends auth.users — managed by Supabase Auth)
@@ -84,8 +78,8 @@ CREATE TABLE IF NOT EXISTS public.services (
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_services_category ON public.services(category);
-CREATE INDEX IF NOT EXISTS idx_services_visible ON public.services(is_visible);
-CREATE INDEX IF NOT EXISTS idx_services_order ON public.services(display_order);
+CREATE INDEX IF NOT EXISTS idx_services_visible  ON public.services(is_visible);
+CREATE INDEX IF NOT EXISTS idx_services_order    ON public.services(display_order);
 
 -- ============================================================================
 -- 5. PACKAGES TABLE
@@ -107,7 +101,7 @@ CREATE TABLE IF NOT EXISTS public.packages (
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_packages_visible ON public.packages(is_visible);
-CREATE INDEX IF NOT EXISTS idx_packages_order ON public.packages(display_order);
+CREATE INDEX IF NOT EXISTS idx_packages_order   ON public.packages(display_order);
 
 -- ============================================================================
 -- 6. STAFF TABLE
@@ -129,7 +123,7 @@ CREATE TABLE IF NOT EXISTS public.staff (
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_staff_visible ON public.staff(is_visible);
-CREATE INDEX IF NOT EXISTS idx_staff_order ON public.staff(display_order);
+CREATE INDEX IF NOT EXISTS idx_staff_order   ON public.staff(display_order);
 
 -- ============================================================================
 -- 7. GALLERY TABLE
@@ -145,7 +139,7 @@ CREATE TABLE IF NOT EXISTS public.gallery (
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_gallery_visible ON public.gallery(is_visible);
-CREATE INDEX IF NOT EXISTS idx_gallery_order ON public.gallery(display_order);
+CREATE INDEX IF NOT EXISTS idx_gallery_order   ON public.gallery(display_order);
 
 -- ============================================================================
 -- 8. BEFORE_AFTER TABLE
@@ -163,7 +157,7 @@ CREATE TABLE IF NOT EXISTS public.before_after (
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_before_after_visible ON public.before_after(is_visible);
-CREATE INDEX IF NOT EXISTS idx_before_after_order ON public.before_after(display_order);
+CREATE INDEX IF NOT EXISTS idx_before_after_order   ON public.before_after(display_order);
 
 -- ============================================================================
 -- 9. BOOKINGS TABLE
@@ -187,10 +181,10 @@ CREATE TABLE IF NOT EXISTS public.bookings (
   created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_bookings_user ON public.bookings(user_id);
-CREATE INDEX IF NOT EXISTS idx_bookings_date ON public.bookings(booking_date);
-CREATE INDEX IF NOT EXISTS idx_bookings_status ON public.bookings(status);
-CREATE INDEX IF NOT EXISTS idx_bookings_phone ON public.bookings(customer_phone);
+CREATE INDEX IF NOT EXISTS idx_bookings_user    ON public.bookings(user_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_date    ON public.bookings(booking_date);
+CREATE INDEX IF NOT EXISTS idx_bookings_status  ON public.bookings(status);
+CREATE INDEX IF NOT EXISTS idx_bookings_phone   ON public.bookings(customer_phone);
 CREATE INDEX IF NOT EXISTS idx_bookings_created ON public.bookings(created_at DESC);
 
 -- Auto-generate appointment number
@@ -224,13 +218,13 @@ CREATE TABLE IF NOT EXISTS public.reviews (
   created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_reviews_user ON public.reviews(user_id);
-CREATE INDEX IF NOT EXISTS idx_reviews_status ON public.reviews(status);
+CREATE INDEX IF NOT EXISTS idx_reviews_user    ON public.reviews(user_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_status  ON public.reviews(status);
 CREATE INDEX IF NOT EXISTS idx_reviews_created ON public.reviews(created_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_booking_unique ON public.reviews(booking_id) WHERE booking_id IS NOT NULL;
 
 -- ============================================================================
--- 11. SETTINGS TABLE (singleton — single row)
+-- 11. SETTINGS TABLE (singleton — single row enforced by CHECK id = 1)
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.settings (
   id              SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
@@ -267,7 +261,7 @@ CREATE TABLE IF NOT EXISTS public.admin_notifications (
   is_read         BOOLEAN NOT NULL DEFAULT FALSE,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_admin_notif_read ON public.admin_notifications(is_read);
+CREATE INDEX IF NOT EXISTS idx_admin_notif_read    ON public.admin_notifications(is_read);
 CREATE INDEX IF NOT EXISTS idx_admin_notif_created ON public.admin_notifications(created_at DESC);
 
 -- ============================================================================
@@ -360,7 +354,6 @@ CREATE TRIGGER on_profile_created
 -- ============================================================================
 -- 17. ROW LEVEL SECURITY (RLS)
 -- ============================================================================
--- Enable RLS on all tables
 ALTER TABLE public.profiles               ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.services               ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.packages               ENABLE ROW LEVEL SECURITY;
@@ -382,48 +375,66 @@ CREATE OR REPLACE FUNCTION public.is_admin() RETURNS BOOLEAN AS $$
 $$ LANGUAGE sql SECURITY DEFINER STABLE;
 
 -- ---- PROFILES ----
+DROP POLICY IF EXISTS "Users view own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Users update own profile" ON public.profiles;
 CREATE POLICY "Users view own profile" ON public.profiles
   FOR SELECT USING (auth.uid() = id OR public.is_admin());
 CREATE POLICY "Users update own profile" ON public.profiles
   FOR UPDATE USING (auth.uid() = id);
 
 -- ---- SERVICES ----
+DROP POLICY IF EXISTS "Public reads visible services" ON public.services;
+DROP POLICY IF EXISTS "Admins manage services" ON public.services;
 CREATE POLICY "Public reads visible services" ON public.services
   FOR SELECT USING (is_visible = TRUE OR public.is_admin());
 CREATE POLICY "Admins manage services" ON public.services
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- ---- PACKAGES ----
+DROP POLICY IF EXISTS "Public reads visible packages" ON public.packages;
+DROP POLICY IF EXISTS "Admins manage packages" ON public.packages;
 CREATE POLICY "Public reads visible packages" ON public.packages
   FOR SELECT USING (is_visible = TRUE OR public.is_admin());
 CREATE POLICY "Admins manage packages" ON public.packages
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- ---- STAFF ----
+DROP POLICY IF EXISTS "Public reads visible staff" ON public.staff;
+DROP POLICY IF EXISTS "Admins manage staff" ON public.staff;
 CREATE POLICY "Public reads visible staff" ON public.staff
   FOR SELECT USING (is_visible = TRUE OR public.is_admin());
 CREATE POLICY "Admins manage staff" ON public.staff
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- ---- GALLERY ----
+DROP POLICY IF EXISTS "Public reads visible gallery" ON public.gallery;
+DROP POLICY IF EXISTS "Admins manage gallery" ON public.gallery;
 CREATE POLICY "Public reads visible gallery" ON public.gallery
   FOR SELECT USING (is_visible = TRUE OR public.is_admin());
 CREATE POLICY "Admins manage gallery" ON public.gallery
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- ---- BEFORE_AFTER ----
+DROP POLICY IF EXISTS "Public reads visible before_after" ON public.before_after;
+DROP POLICY IF EXISTS "Admins manage before_after" ON public.before_after;
 CREATE POLICY "Public reads visible before_after" ON public.before_after
   FOR SELECT USING (is_visible = TRUE OR public.is_admin());
 CREATE POLICY "Admins manage before_after" ON public.before_after
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- ---- SETTINGS ----
+DROP POLICY IF EXISTS "Public reads settings" ON public.settings;
+DROP POLICY IF EXISTS "Admins update settings" ON public.settings;
 CREATE POLICY "Public reads settings" ON public.settings
   FOR SELECT USING (TRUE);
 CREATE POLICY "Admins update settings" ON public.settings
   FOR UPDATE USING (public.is_admin());
 
 -- ---- BOOKINGS ----
+DROP POLICY IF EXISTS "Users view own bookings" ON public.bookings;
+DROP POLICY IF EXISTS "Anyone creates bookings" ON public.bookings;
+DROP POLICY IF EXISTS "Users update own bookings" ON public.bookings;
+DROP POLICY IF EXISTS "Admins delete bookings" ON public.bookings;
 CREATE POLICY "Users view own bookings" ON public.bookings
   FOR SELECT USING (
     auth.uid() = user_id
@@ -438,6 +449,10 @@ CREATE POLICY "Admins delete bookings" ON public.bookings
   FOR DELETE USING (public.is_admin());
 
 -- ---- REVIEWS ----
+DROP POLICY IF EXISTS "Public reads approved reviews" ON public.reviews;
+DROP POLICY IF EXISTS "Users create reviews" ON public.reviews;
+DROP POLICY IF EXISTS "Users update own reviews" ON public.reviews;
+DROP POLICY IF EXISTS "Admins delete reviews" ON public.reviews;
 CREATE POLICY "Public reads approved reviews" ON public.reviews
   FOR SELECT USING (status = 'Approved' OR user_id = auth.uid() OR public.is_admin());
 CREATE POLICY "Users create reviews" ON public.reviews
@@ -448,16 +463,20 @@ CREATE POLICY "Admins delete reviews" ON public.reviews
   FOR DELETE USING (public.is_admin());
 
 -- ---- ADMIN NOTIFICATIONS (admin only) ----
+DROP POLICY IF EXISTS "Admins manage admin_notifications" ON public.admin_notifications;
 CREATE POLICY "Admins manage admin_notifications" ON public.admin_notifications
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- ---- CUSTOMER NOTIFICATIONS (public read, admin write) ----
+DROP POLICY IF EXISTS "Public reads customer_notifications" ON public.customer_notifications;
+DROP POLICY IF EXISTS "Admins manage customer_notifications" ON public.customer_notifications;
 CREATE POLICY "Public reads customer_notifications" ON public.customer_notifications
   FOR SELECT USING (TRUE);
 CREATE POLICY "Admins manage customer_notifications" ON public.customer_notifications
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- ---- NOTIFICATION READS ----
+DROP POLICY IF EXISTS "Users manage own reads" ON public.notification_reads;
 CREATE POLICY "Users manage own reads" ON public.notification_reads
   FOR ALL USING (user_id = auth.uid() OR public.is_admin())
   WITH CHECK (user_id = auth.uid());
@@ -529,15 +548,19 @@ INSERT INTO public.before_after (title, description, category, before_image, aft
 ON CONFLICT DO NOTHING;
 
 -- ============================================================================
--- 23. SEED DATA — REVIEWS (5 approved reviews)
+-- 23. SEED DATA — SETTINGS
 -- ============================================================================
-INSERT INTO public.reviews (user_id, user_name, service_id, service_name, rating, review_text, status, created_at) VALUES
-('00000000-0000-0000-0000-000000000001', 'Aiman Ali', 's1', 'Royal Bridal Makeup', 5, 'Nisho''s team made my wedding day unforgettable. The makeup lasted 14 hours without a single touch-up. Truly luxurious experience!', 'Approved', now() - interval '14 days'),
-('00000000-0000-0000-0000-000000000002', 'Sara Khan', 's2', 'Keratin Treatment', 5, 'My hair has never looked this silky. The keratin treatment was worth every rupee. Salon is super clean and the staff is professional.', 'Approved', now() - interval '30 days'),
-('00000000-0000-0000-0000-000000000003', 'Hira Tariq', 's3', 'Hydra Glow Facial', 5, 'Walked in dull and tired, walked out glowing! The 24K gold serum facial is magical. Will definitely return.', 'Approved', now() - interval '21 days'),
-('00000000-0000-0000-0000-000000000004', 'Mahnoor Riaz', 's8', 'Balayage & Highlights', 5, 'Ayesha understood exactly what I wanted. The balayage is so natural and dimensional. Best hair experience in Lahore.', 'Approved', now() - interval '7 days'),
-('00000000-0000-0000-0000-000000000005', 'Rabia Anwar', 's12', 'Pre-Bridal Glow Package', 5, 'From skin prep to mehndi, every session felt premium. The team is so caring and skilled. Highly recommend for every bride-to-be!', 'Approved', now() - interval '5 days')
-ON CONFLICT DO NOTHING;
+UPDATE public.settings SET
+  salon_name = 'Nisho''s Salon',
+  tagline = 'Where AI Meets Artistry',
+  address = 'M-Block, Gulberg III, Lahore, Pakistan',
+  phone = '+92 300 1234567',
+  whatsapp = '+92 300 1234567',
+  email = 'hello@nishossalon.pk',
+  working_hours = '[{"day":"Monday - Friday","time":"10:00 AM - 9:00 PM"},{"day":"Saturday","time":"10:00 AM - 10:00 PM"},{"day":"Sunday","time":"12:00 PM - 8:00 PM"}]'::jsonb,
+  social_links = '{"instagram":"@nishossalon","tiktok":"@nishossalon","facebook":"NishosSalon","youtube":""}'::jsonb,
+  map_url = 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3401.234567!2d74.3436!3d31.5204!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x391903e678c5eefb%3A0x0!2sGulberg%20III%2C%20Lahore!5e0!3m2!1sen!2s!4v1700000000000'
+WHERE id = 1;
 
 -- ============================================================================
 -- 24. SEED DATA — CUSTOMER NOTIFICATIONS (2 announcements)
@@ -557,34 +580,19 @@ INSERT INTO public.admin_notifications (type, title, message, icon, is_read, cre
 ON CONFLICT DO NOTHING;
 
 -- ============================================================================
--- 26. SEED DATA — SETTINGS
--- ============================================================================
-UPDATE public.settings SET
-  salon_name = 'Nisho''s Salon',
-  tagline = 'Where AI Meets Artistry',
-  address = 'M-Block, Gulberg III, Lahore, Pakistan',
-  phone = '+92 300 1234567',
-  whatsapp = '+92 300 1234567',
-  email = 'hello@nishossalon.pk',
-  working_hours = '[{"day":"Monday - Friday","time":"10:00 AM - 9:00 PM"},{"day":"Saturday","time":"10:00 AM - 10:00 PM"},{"day":"Sunday","time":"12:00 PM - 8:00 PM"}]'::jsonb,
-  social_links = '{"instagram":"@nishossalon","tiktok":"@nishossalon","facebook":"NishosSalon","youtube":""}'::jsonb,
-  map_url = 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3401.234567!2d74.3436!3d31.5204!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x391903e678c5eefb%3A0x0!2sGulberg%20III%2C%20Lahore!5e0!3m2!1sen!2s!4v1700000000000'
-WHERE id = 1;
-
--- ============================================================================
--- 27. MAKE YOURSELF ADMIN
+-- 26. MAKE YOURSELF ADMIN
 -- ============================================================================
 -- After signing up via the website (which creates a profile row),
 -- run this SQL to grant yourself admin access:
 --
 -- UPDATE public.profiles SET is_admin = TRUE WHERE email = 'your-email@example.com';
 --
--- Or to create an admin account directly:
+-- Or to create an admin account directly (for development only):
 --
 -- INSERT INTO public.profiles (id, name, phone, email, is_admin)
 -- VALUES (
---   gen_random_uuid(),
---   'Admin Name',
+--   '00000000-0000-0000-0000-000000000000',
+--   'Admin',
 --   '+92 300 0000000',
 --   'admin@salon.com',
 --   TRUE

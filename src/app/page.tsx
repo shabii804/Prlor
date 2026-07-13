@@ -16,8 +16,6 @@ import { BookingModal } from "@/components/nisho/booking-modal";
 import { ServiceDetailModal } from "@/components/nisho/service-detail-modal";
 import { ConsultationModal } from "@/components/nisho/consultation-modal";
 import { AuthModal } from "@/components/nisho/auth-modal";
-import { AdminAuthModal } from "@/components/nisho/admin-auth-modal";
-import { AdminDeniedModal } from "@/components/nisho/admin-denied-modal";
 import { ChatbotWidget } from "@/components/nisho/chatbot-widget";
 import { BackToTop } from "@/components/nisho/back-to-top";
 import { AdminDashboard } from "@/components/nisho/admin-dashboard";
@@ -62,8 +60,6 @@ export default function Home() {
 
       {/* Modal overlays */}
       <AuthModal />
-      <AdminAuthModal />
-      <AdminDeniedModal />
       <BookingModal />
       <ServiceDetailModal />
       <ConsultationModal />

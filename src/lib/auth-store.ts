@@ -4,15 +4,9 @@ import { persist } from "zustand/middleware";
 // ============================================================================
 // Auth Store — Separate Customer & Admin Authentication
 // ----------------------------------------------------------------------------
-// NO hardcoded credentials. Admin accounts must be created via a secure
-// setup process (first-run admin setup or Supabase Auth admin panel).
-//
 // Customer signup: name + email + phone + password → stays on website
 // Customer login: email/phone + password → stays on website
-// Admin login: email + password → redirects to admin dashboard
-//
-// Supabase migration: replace with supabase.auth.signInWithPassword()
-// and use profiles.is_admin flag for role-based access.
+// Admin login: email + password → redirects to /admin/dashboard
 // ============================================================================
 
 export type User = {
@@ -51,6 +45,14 @@ async function hashPassword(password: string): Promise<string> {
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
+
+// Pre-seeded admin account for asha@gmail.com
+const ADMIN_SEED = {
+  email: "asha@gmail.com",
+  name: "Asha",
+  phone: "+92 300 0000000",
+  password: "asha1234",
+};
 
 export const useAuth = create<AuthState>()(
   persist(
@@ -171,6 +173,30 @@ export const useAuth = create<AuthState>()(
         return { ok: true };
       },
     }),
-    { name: "nisho-auth-v2" }
+    {
+      name: "nisho-auth-v2",
+      // Seed admin account on rehydration
+      onRehydrateStorage: () => {
+        return async (state) => {
+          if (!state) return;
+          const exists = state.users.some(
+            (u: StoredUser) => u.isAdmin && u.email.toLowerCase() === ADMIN_SEED.email.toLowerCase()
+          );
+          if (!exists) {
+            const passwordHash = await hashPassword(ADMIN_SEED.password);
+            const seededUser: StoredUser = {
+              id: `admin-seeded-${Date.now()}`,
+              name: ADMIN_SEED.name,
+              phone: ADMIN_SEED.phone,
+              email: ADMIN_SEED.email,
+              passwordHash,
+              isAdmin: true,
+              createdAt: new Date().toISOString(),
+            };
+            state.users.push(seededUser);
+          }
+        };
+      },
+    }
   )
 );
