@@ -29,22 +29,42 @@ interface BookingsState {
 }
 
 function normalizeBooking(row: any): Booking {
+  const bookingDateRaw = row.booking_date ?? row.date ?? "";
+  const createdAtRaw = row.created_at ?? row.createdAt ?? "";
+  const normalizeDate = (value: any): string => {
+    if (value == null || value === "") return "";
+
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime()) ? "" : value.toISOString();
+    }
+
+    const dateString = typeof value === "string" ? value.trim() : String(value);
+    if (!dateString) return "";
+
+    try {
+      const d = new Date(dateString);
+      return Number.isNaN(d.getTime()) ? "" : d.toISOString();
+    } catch {
+      return "";
+    }
+  };
+
   return {
     id: row.id,
-    appointmentNumber: row.appointment_number,
-    serviceId: row.service_id,
-    serviceName: row.service_name,
-    servicePrice: row.service_price,
-    staffId: row.staff_id || undefined,
-    staffName: row.staff_name || undefined,
-    date: new Date(row.booking_date).toISOString(),
-    time: row.booking_time,
-    name: row.customer_name,
-    phone: row.customer_phone,
-    email: row.customer_email || undefined,
-    notes: row.notes || undefined,
-    status: row.status,
-    createdAt: new Date(row.created_at).toISOString(),
+    appointmentNumber: row.appointment_number || row.appointmentNumber || "",
+    serviceId: row.service_id || row.serviceId || "",
+    serviceName: row.service_name || row.serviceName || "",
+    servicePrice: Number(row.service_price ?? row.servicePrice ?? 0) || 0,
+    staffId: row.staff_id || row.staffId || undefined,
+    staffName: row.staff_name || row.staffName || undefined,
+    date: normalizeDate(bookingDateRaw),
+    time: row.booking_time ?? row.time ?? "",
+    name: row.customer_name || row.name || "",
+    phone: row.customer_phone || row.phone || "",
+    email: row.customer_email || row.email || undefined,
+    notes: row.notes || row.notes || undefined,
+    status: row.status || "Pending",
+    createdAt: normalizeDate(createdAtRaw) || new Date().toISOString(),
   };
 }
 

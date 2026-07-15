@@ -1,8 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { LoadingScreen } from "@/components/nisho/loading-screen";
-import { LuxuryCursor } from "@/components/nisho/luxury-cursor";
 import { Navbar, SmartSearch } from "@/components/nisho/navbar";
 import { HeroSection } from "@/components/nisho/hero-section";
 import { AboutSection } from "@/components/nisho/about-section";
@@ -12,14 +12,43 @@ import { BeforeAfterSection } from "@/components/nisho/before-after-section";
 import { ReviewsSection } from "@/components/nisho/reviews-section";
 import { FinalCTA } from "@/components/nisho/final-cta";
 import { Footer } from "@/components/nisho/footer";
-import { BookingModal } from "@/components/nisho/booking-modal";
-import { ServiceDetailModal } from "@/components/nisho/service-detail-modal";
-import { ConsultationModal } from "@/components/nisho/consultation-modal";
-import { AuthModal } from "@/components/nisho/auth-modal";
-import { ChatbotWidget } from "@/components/nisho/chatbot-widget";
-import { BackToTop } from "@/components/nisho/back-to-top";
-import { AdminDashboard } from "@/components/nisho/admin-dashboard";
-import { CustomerDashboard } from "@/components/nisho/customer-dashboard";
+
+const LuxuryCursor = dynamic(
+  () => import("@/components/nisho/luxury-cursor").then((mod) => mod.LuxuryCursor),
+  { ssr: false, loading: () => null }
+);
+const BookingModal = dynamic(
+  () => import("@/components/nisho/booking-modal").then((mod) => mod.BookingModal),
+  { ssr: false, loading: () => null }
+);
+const ServiceDetailModal = dynamic(
+  () => import("@/components/nisho/service-detail-modal").then((mod) => mod.ServiceDetailModal),
+  { ssr: false, loading: () => null }
+);
+const ConsultationModal = dynamic(
+  () => import("@/components/nisho/consultation-modal").then((mod) => mod.ConsultationModal),
+  { ssr: false, loading: () => null }
+);
+const AuthModal = dynamic(
+  () => import("@/components/nisho/auth-modal").then((mod) => mod.AuthModal),
+  { ssr: false, loading: () => null }
+);
+const ChatbotWidget = dynamic(
+  () => import("@/components/nisho/chatbot-widget").then((mod) => mod.ChatbotWidget),
+  { ssr: false, loading: () => null }
+);
+const BackToTop = dynamic(
+  () => import("@/components/nisho/back-to-top").then((mod) => mod.BackToTop),
+  { ssr: false, loading: () => null }
+);
+const AdminDashboard = dynamic(
+  () => import("@/components/nisho/admin-dashboard").then((mod) => mod.AdminDashboard),
+  { ssr: false, loading: () => null }
+);
+const CustomerDashboard = dynamic(
+  () => import("@/components/nisho/customer-dashboard").then((mod) => mod.CustomerDashboard),
+  { ssr: false, loading: () => null }
+);
 
 export default function Home() {
   // Lock body scroll while loading screen is visible

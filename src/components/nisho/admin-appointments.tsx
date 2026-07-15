@@ -31,8 +31,13 @@ function fmtDate(iso: string): string {
   }
 }
 
-function fmtPrice(p: number): string {
-  return `Rs ${p.toLocaleString()}`;
+function fmtPrice(p?: number | null): string {
+  if (p === null || p === undefined || Number.isNaN(p)) return "—";
+  try {
+    return `Rs ${p.toLocaleString()}`;
+  } catch {
+    return `Rs ${Number(p).toLocaleString()}`;
+  }
 }
 
 export function AppointmentsAdmin() {

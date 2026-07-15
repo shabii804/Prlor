@@ -10,6 +10,15 @@ export function LuxuryCursor() {
   const [clicking, setClicking] = useState(false);
 
   useEffect(() => {
+    const isTouchDevice =
+      typeof window === "undefined" ||
+      window.matchMedia("(pointer: coarse)").matches ||
+      navigator.maxTouchPoints > 0;
+
+    if (isTouchDevice) {
+      return;
+    }
+
     let rafId: number;
     let mx = -100,
       my = -100;

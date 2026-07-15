@@ -10,7 +10,7 @@ export function LoadingScreen() {
   const settings = useSettings((s) => s.settings);
 
   useEffect(() => {
-    const t = setTimeout(() => setShow(false), 2200);
+    const t = setTimeout(() => setShow(false), 900);
     return () => clearTimeout(t);
   }, []);
 

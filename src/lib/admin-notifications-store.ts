@@ -41,35 +41,42 @@ interface AdminNotificationsState {
 }
 
 export const useAdminNotifications = create<AdminNotificationsState>()(
-  persist(
-    (set, get) => ({
-      notifications: [],
-      addNotification: (n) =>
-        set((st) => ({
-          notifications: [
-            { ...n, id: `an-${Date.now()}`, createdAt: new Date().toISOString(), isRead: false },
-            ...st.notifications,
-          ],
-        })),
-      markAsRead: (id) =>
-        set((st) => ({
-          notifications: st.notifications.map((n) =>
-            n.id === id ? { ...n, isRead: true } : n
-          ),
-        })),
-      markAllAsRead: () =>
-        set((st) => ({
-          notifications: st.notifications.map((n) => ({ ...n, isRead: true })),
-        })),
-      removeNotification: (id) =>
-        set((st) => ({ notifications: st.notifications.filter((n) => n.id !== id) })),
-      clearAll: () => set({ notifications: [] }),
-      unreadCount: () => get().notifications.filter((n) => !n.isRead).length,
-      allSorted: () =>
-        [...get().notifications].sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        ),
-    }),
-    { name: "nisho-admin-notifications" }
-  )
+  (set, get) => ({
+    notifications: [],
+    addNotification: (n) => {
+      const local = { ...n, id: `an-${Date.now()}`, createdAt: new Date().toISOString(), isRead: false };
+      set((st) => ({ notifications: [local, ...st.notifications] }));
+      // persist to server
+      void (async () => {
+        try {
+          await fetch("/api/admin-notifications", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(n),
+          });
+        } catch {
+          // ignore
+        }
+      })();
+    },
+    markAsRead: (id) => {
+      set((st) => ({ notifications: st.notifications.map((n) => (n.id === id ? { ...n, isRead: true } : n)) }));
+      void fetch("/api/admin-notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, isRead: true }),
+      }).catch(() => {});
+    },
+    markAllAsRead: () => {
+      set((st) => ({ notifications: st.notifications.map((n) => ({ ...n, isRead: true })) }));
+      // naive server call: fetch all ids and mark as read server-side if desired
+    },
+    removeNotification: (id) => {
+      set((st) => ({ notifications: st.notifications.filter((n) => n.id !== id) }));
+      void fetch("/api/admin-notifications", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => {});
+    },
+    clearAll: () => set({ notifications: [] }),
+    unreadCount: () => get().notifications.filter((n) => !n.isRead).length,
+    allSorted: () => [...get().notifications].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+  })
 );

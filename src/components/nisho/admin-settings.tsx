@@ -20,28 +20,65 @@ export function SettingsAdmin() {
   const reset = useSettings((s) => s.reset);
   const { toast } = useToast();
 
-  const [form, setForm] = useState<SalonSettings>(settings);
+  const defaultSettings: SalonSettings = {
+    name: "",
+    tagline: "",
+    address: "",
+    phone: "",
+    whatsapp: "",
+    email: "",
+    hours: [],
+    social: { instagram: "", tiktok: "", facebook: "", youtube: "" },
+    mapUrl: "",
+  };
+
+  const [form, setForm] = useState<SalonSettings>(settings ?? defaultSettings);
 
   useEffect(() => {
-    setForm(settings);
+    setForm(settings ?? defaultSettings);
   }, [settings]);
+  useEffect(() => {
+    // load latest settings from server when admin settings opens
+    void (useSettings as any).getState?.()?.loadFromServer?.();
+  }, []);
   const [saved, setSaved] = useState(false);
 
   const save = () => {
-    updateSettings(form);
+    // optimistic UI: show saving state
     setSaved(true);
-    toast({ title: "Settings saved ✓", description: "Changes are now live on the website." });
-    setTimeout(() => setSaved(false), 2500);
+    (async () => {
+      try {
+        const res = await fetch("/api/settings", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(form),
+        });
+        if (!res.ok) throw new Error("Failed to save settings");
+        const data = await res.json();
+        if (data?.settings) {
+          updateSettings(data.settings);
+          toast({ title: "Settings saved ✓", description: "Changes are now live on the website." });
+        } else {
+          throw new Error(data?.error || "Unknown response");
+        }
+      } catch (e) {
+        toast({ title: "Save failed", description: (e as Error).message || "Please try again.", variant: "destructive" });
+        // revert local form to current store value
+        setForm(useSettings.getState().settings);
+      } finally {
+        setTimeout(() => setSaved(false), 2000);
+      }
+    })();
   };
 
   const updateHour = (idx: number, field: "day" | "time", value: string) => {
-    const hours = [...form.hours];
-    hours[idx] = { ...hours[idx], [field]: value };
+    const hours = [...(form.hours ?? [])];
+    hours[idx] = { ...(hours[idx] ?? { day: "", time: "" }), [field]: value };
     setForm({ ...form, hours });
   };
 
-  const addHour = () => setForm({ ...form, hours: [...form.hours, { day: "", time: "" }] });
-  const removeHour = (idx: number) => setForm({ ...form, hours: form.hours.filter((_, i) => i !== idx) });
+  const addHour = () => setForm({ ...form, hours: [...(form.hours ?? []), { day: "", time: "" }] });
+  const removeHour = (idx: number) => setForm({ ...form, hours: (form.hours ?? []).filter((_, i) => i !== idx) });
 
   return (
     <div className="space-y-4">
@@ -82,7 +119,7 @@ export function SettingsAdmin() {
           <div>
             <label className="text-xs font-semibold text-cream/70 mb-1.5 block uppercase tracking-wider">Salon Name</label>
             <input
-              value={form.name}
+              value={form.name ?? defaultSettings.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-cream outline-none focus:border-[var(--gold)]/50"
             />
@@ -91,7 +128,7 @@ export function SettingsAdmin() {
           <div>
             <label className="text-xs font-semibold text-cream/70 mb-1.5 block uppercase tracking-wider">Tagline</label>
             <input
-              value={form.tagline}
+              value={form.tagline ?? defaultSettings.tagline}
               onChange={(e) => setForm({ ...form, tagline: e.target.value })}
               className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-cream outline-none focus:border-[var(--gold)]/50"
             />
@@ -102,7 +139,7 @@ export function SettingsAdmin() {
               <MapPin className="h-3 w-3" /> Address
             </label>
             <textarea
-              value={form.address}
+              value={form.address ?? defaultSettings.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
               rows={2}
               className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-cream outline-none focus:border-[var(--gold)]/50 resize-none"
@@ -115,7 +152,7 @@ export function SettingsAdmin() {
                 <Phone className="h-3 w-3" /> Phone
               </label>
               <input
-                value={form.phone}
+                value={form.phone ?? defaultSettings.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-cream outline-none focus:border-[var(--gold)]/50"
               />
@@ -125,7 +162,7 @@ export function SettingsAdmin() {
                 <MessageCircle className="h-3 w-3" /> WhatsApp
               </label>
               <input
-                value={form.whatsapp}
+                value={form.whatsapp ?? defaultSettings.whatsapp}
                 onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
                 className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-cream outline-none focus:border-[var(--gold)]/50"
               />
@@ -137,7 +174,7 @@ export function SettingsAdmin() {
               <Mail className="h-3 w-3" /> Email
             </label>
             <input
-              value={form.email}
+              value={form.email ?? defaultSettings.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-cream outline-none focus:border-[var(--gold)]/50"
             />
@@ -148,7 +185,7 @@ export function SettingsAdmin() {
               <Globe className="h-3 w-3" /> Google Maps Embed URL
             </label>
             <input
-              value={form.mapUrl}
+              value={form.mapUrl ?? defaultSettings.mapUrl}
               onChange={(e) => setForm({ ...form, mapUrl: e.target.value })}
               className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-xs text-cream outline-none focus:border-[var(--gold)]/50"
             />
@@ -167,7 +204,7 @@ export function SettingsAdmin() {
               <button onClick={addHour} className="text-xs text-[var(--gold)] hover:underline">+ Add row</button>
             </div>
             <div className="space-y-2">
-              {form.hours.map((h, idx) => (
+              {(form.hours ?? []).map((h, idx) => (
                 <div key={idx} className="flex gap-2">
                   <input
                     value={h.day}
@@ -202,8 +239,8 @@ export function SettingsAdmin() {
                 <Instagram className="h-3 w-3 text-pink-400" /> Instagram
               </label>
               <input
-                value={form.social.instagram}
-                onChange={(e) => setForm({ ...form, social: { ...form.social, instagram: e.target.value } })}
+                value={(form.social ?? defaultSettings.social).instagram}
+                onChange={(e) => setForm({ ...form, social: { ...(form.social ?? defaultSettings.social), instagram: e.target.value } })}
                 placeholder="@nishossalon"
                 className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-cream outline-none focus:border-[var(--gold)]/50"
               />
@@ -214,8 +251,8 @@ export function SettingsAdmin() {
                 <TikTokIcon className="h-3 w-3" /> TikTok
               </label>
               <input
-                value={form.social.tiktok}
-                onChange={(e) => setForm({ ...form, social: { ...form.social, tiktok: e.target.value } })}
+                value={(form.social ?? defaultSettings.social).tiktok}
+                onChange={(e) => setForm({ ...form, social: { ...(form.social ?? defaultSettings.social), tiktok: e.target.value } })}
                 placeholder="@nishossalon"
                 className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-cream outline-none focus:border-[var(--gold)]/50"
               />
@@ -226,8 +263,8 @@ export function SettingsAdmin() {
                 <Facebook className="h-3 w-3 text-blue-400" /> Facebook
               </label>
               <input
-                value={form.social.facebook}
-                onChange={(e) => setForm({ ...form, social: { ...form.social, facebook: e.target.value } })}
+                value={(form.social ?? defaultSettings.social).facebook}
+                onChange={(e) => setForm({ ...form, social: { ...(form.social ?? defaultSettings.social), facebook: e.target.value } })}
                 placeholder="NishosSalon"
                 className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-cream outline-none focus:border-[var(--gold)]/50"
               />
@@ -238,8 +275,8 @@ export function SettingsAdmin() {
                 <Youtube className="h-3 w-3 text-red-400" /> YouTube
               </label>
               <input
-                value={form.social.youtube}
-                onChange={(e) => setForm({ ...form, social: { ...form.social, youtube: e.target.value } })}
+                value={(form.social ?? defaultSettings.social).youtube}
+                onChange={(e) => setForm({ ...form, social: { ...(form.social ?? defaultSettings.social), youtube: e.target.value } })}
                 placeholder="@nishossalon (optional)"
                 className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-cream outline-none focus:border-[var(--gold)]/50"
               />
@@ -250,13 +287,13 @@ export function SettingsAdmin() {
           <div className="rounded-2xl bg-[#0f0f0f] border border-white/10 p-5">
             <h3 className="font-display text-base font-bold text-cream mb-3">Live Preview (Footer)</h3>
             <div className="rounded-xl bg-white p-4 text-[var(--deep-plum)]">
-              <div className="font-display text-xl font-bold text-gradient-gold">{form.name}</div>
-              <div className="text-xs text-[var(--deep-plum)]/60 mt-1">{form.tagline}</div>
+              <div className="font-display text-xl font-bold text-gradient-gold">{form.name ?? defaultSettings.name}</div>
+              <div className="text-xs text-[var(--deep-plum)]/60 mt-1">{form.tagline ?? defaultSettings.tagline}</div>
               <div className="mt-2 space-y-1 text-xs text-[var(--deep-plum)]/70">
-                <div className="flex items-center gap-1.5"><MapPin className="h-3 w-3 text-[var(--gold)]" /> {form.address}</div>
-                <div className="flex items-center gap-1.5"><Phone className="h-3 w-3 text-[var(--gold)]" /> {form.phone}</div>
-                <div className="flex items-center gap-1.5"><Mail className="h-3 w-3 text-[var(--gold)]" /> {form.email}</div>
-                {form.hours.map((h, i) => (
+                <div className="flex items-center gap-1.5"><MapPin className="h-3 w-3 text-[var(--gold)]" /> {form.address ?? defaultSettings.address}</div>
+                <div className="flex items-center gap-1.5"><Phone className="h-3 w-3 text-[var(--gold)]" /> {form.phone ?? defaultSettings.phone}</div>
+                <div className="flex items-center gap-1.5"><Mail className="h-3 w-3 text-[var(--gold)]" /> {form.email ?? defaultSettings.email}</div>
+                {(form.hours ?? []).map((h, i) => (
                   <div key={i} className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5"><Clock className="h-3 w-3 text-[var(--gold)]" /> {h.day}</span>
                     <span>{h.time}</span>

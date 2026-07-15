@@ -34,7 +34,6 @@ export function BookingModal() {
   const lastOpen = useRef(false);
   useEffect(() => {
     if (bookingOpen && !lastOpen.current) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setOpenKey((k) => k + 1);
     }
     lastOpen.current = bookingOpen;
@@ -94,6 +93,8 @@ function BookingModalInner({
   const [time, setTime] = useState<string | undefined>();
   const [details, setDetails] = useState({ name: "", phone: "", email: "", notes: "" });
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const normalizePhone = (value: string) => value.replace(/\D/g, "");
   const isValidPakistaniPhone = (value: string) => {
@@ -124,30 +125,53 @@ function BookingModalInner({
   const next = async () => {
     if (!canNext) return;
     if (step === 4) {
-      const booking = await addBooking({
-        serviceId: selServiceId || "",
-        serviceName: selService?.name || "Service",
-        servicePrice: selService?.price || 0,
-        staffId: selStaffId,
-        staffName: selStaff?.name,
-        date: date?.toISOString() || new Date().toISOString(),
-        time: time || "",
-        name: details.name,
-        phone: details.phone,
-        email: details.email,
-        notes: details.notes,
-      });
-
-      if (!booking) {
+      if (!date || isNaN(date.getTime()) || !time) {
         toast({
-          title: "Booking failed",
-          description: "Unable to save your appointment. Please try again.",
+          title: "Invalid appointment",
+          description: "Please pick a valid date and time before confirming.",
           variant: "destructive",
         });
         return;
       }
 
-      setConfirmedBooking(booking);
+      if (submittingRef.current) return;
+
+      submittingRef.current = true;
+      setIsSubmitting(true);
+      let booking: Booking | null = null;
+      try {
+        const bookingDate = date.toISOString();
+        booking = await addBooking({
+          serviceId: selServiceId || "",
+          serviceName: selService?.name || "Service",
+          servicePrice: selService?.price || 0,
+          staffId: selStaffId,
+          staffName: selStaff?.name,
+          date: bookingDate,
+          time: time || "",
+          name: details.name,
+          phone: details.phone,
+          email: details.email,
+          notes: details.notes,
+        });
+
+        if (!booking) {
+          toast({
+            title: "Booking failed",
+            description: "Unable to save your appointment. Please try again.",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        setConfirmedBooking(booking);
+      } finally {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
+
+      if (!booking) return;
+
       useAdminNotifications.getState().addNotification({
         type: "booking",
         title: "New booking received",
@@ -500,7 +524,16 @@ function BookingModalInner({
                         <div className="rounded-xl bg-[var(--cream)] p-3">
                           <div className="text-[var(--deep-plum)]/55 mb-0.5">Date</div>
                           <div className="text-[var(--deep-plum)] font-semibold">
-                            {new Date(confirmedBooking.date).toLocaleDateString("en-PK", { month: "short", day: "numeric" })}
+                            {(() => {
+                              try {
+                                const d = new Date(confirmedBooking.date);
+                                return isNaN(d.getTime())
+                                  ? confirmedBooking.date || ""
+                                  : d.toLocaleDateString("en-PK", { month: "short", day: "numeric" });
+                              } catch {
+                                return confirmedBooking.date || "";
+                              }
+                            })()}
                           </div>
                         </div>
                         <div className="rounded-xl bg-[var(--cream)] p-3">
@@ -552,14 +585,14 @@ function BookingModalInner({
                 </div>
                 <button
                   onClick={next}
-                  disabled={!canNext}
+                    disabled={!canNext || isSubmitting}
                   className={`flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold transition-all ${
                     canNext
                       ? "bg-gradient-to-r from-[var(--gold)] to-[var(--gold-dark)] text-white shadow-md hover:scale-105"
                       : "bg-[var(--cream)] text-[var(--deep-plum)]/30 cursor-not-allowed"
                   }`}
                 >
-                  {step === 4 ? "Confirm Booking" : "Continue"}
+                    {isSubmitting ? "Saving..." : step === 4 ? "Confirm Booking" : "Continue"}
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>

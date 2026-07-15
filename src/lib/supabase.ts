@@ -12,12 +12,20 @@
 
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || "";
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
+
+const createSupabaseClient = (url: string, key: string, options?: any) => {
+  if (!url || !key || !url.startsWith("https://")) {
+    return null;
+  }
+
+  return createClient(url, key, options);
+};
 
 // Browser-safe client (uses anon key, subject to RLS policies)
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+export const supabase = createSupabaseClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
@@ -27,14 +35,12 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 
 // Server-side admin client (uses service role key, bypasses RLS)
 // ONLY use this in server components or API routes — never in client code
-export const supabaseAdmin = supabaseServiceKey
-  ? createClient(supabaseUrl, supabaseServiceKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    })
-  : supabase;
+export const supabaseAdmin = createSupabaseClient(supabaseUrl, supabaseServiceKey, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+  },
+});
 
 // Check if Supabase is configured
 export const isSupabaseConfigured = () =>
